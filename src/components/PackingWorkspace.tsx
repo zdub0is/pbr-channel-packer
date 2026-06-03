@@ -1,23 +1,37 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { exportImageDataAsPng } from '../lib/exportPng'
-import { packChannels } from '../lib/packImage'
+import type { PackResult } from '../lib/packImage'
 import { PACKING_PRESETS } from '../lib/presets'
-import { usePackingConfig } from '../hooks/usePackingConfig'
 import { OUTPUT_CHANNEL_IDS } from '../types/packing'
-import type { TextureMapsState } from '../types/textures'
+import type {
+  OutputChannelConfig,
+  OutputChannelId,
+  PackingConfig,
+  PackingPresetId,
+} from '../types/packing'
 import { ChannelMappingRow } from './ChannelMappingRow'
 import { ChannelPreviews } from './ChannelPreviews'
 import { ImageDataCanvas } from './ImageDataCanvas'
 
 interface PackingWorkspaceProps {
-  maps: TextureMapsState
+  presetId: PackingPresetId
+  config: PackingConfig
+  packResult: PackResult
+  applyPreset: (presetId: Exclude<PackingPresetId, 'custom'>) => void
+  updateChannel: (
+    channelId: OutputChannelId,
+    update: Partial<OutputChannelConfig>,
+  ) => void
 }
 
-export function PackingWorkspace({ maps }: PackingWorkspaceProps) {
-  const { presetId, config, applyPreset, updateChannel } = usePackingConfig()
+export function PackingWorkspace({
+  presetId,
+  config,
+  packResult,
+  applyPreset,
+  updateChannel,
+}: PackingWorkspaceProps) {
   const [exportError, setExportError] = useState<string | null>(null)
-
-  const packResult = useMemo(() => packChannels(maps, config), [maps, config])
 
   const handleExport = async () => {
     setExportError(null)
