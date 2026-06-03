@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { decodeImageFile } from '../lib/imageDecode'
+import { decodeImageFile, validateImageFile } from '../lib/imageDecode'
 import {
   createEmptyTextureMaps,
   type MapSlotId,
@@ -9,19 +9,36 @@ import {
 export function useTextureMaps() {
   const [maps, setMaps] = useState<TextureMapsState>(createEmptyTextureMaps)
   const [errors, setErrors] = useState<Partial<Record<MapSlotId, string>>>({})
+  const [loadingSlots, setLoadingSlots] = useState<Partial<Record<MapSlotId, boolean>>>(
+    {},
+  )
 
   const loadMap = useCallback(async (slotId: MapSlotId, file: File) => {
+    const validationError = validateImageFile(file)
+    if (validationError) {
+      setErrors((prev) => ({ ...prev, [slotId]: validationError }))
+      return
+    }
+
+    setLoadingSlots((prev) => ({ ...prev, [slotId]: true }))
+    setErrors((prev) => {
+      const next = { ...prev }
+      delete next[slotId]
+      return next
+    })
+
     try {
       const loaded = await decodeImageFile(file)
       setMaps((prev) => ({ ...prev, [slotId]: loaded }))
-      setErrors((prev) => {
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to load image.'
+      setErrors((prev) => ({ ...prev, [slotId]: message }))
+    } finally {
+      setLoadingSlots((prev) => {
         const next = { ...prev }
         delete next[slotId]
         return next
       })
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load image.'
-      setErrors((prev) => ({ ...prev, [slotId]: message }))
     }
   }, [])
 
@@ -34,5 +51,5 @@ export function useTextureMaps() {
     })
   }, [])
 
-  return { maps, errors, loadMap, clearMap }
+  return { maps, errors, loadingSlots, loadMap, clearMap }
 }

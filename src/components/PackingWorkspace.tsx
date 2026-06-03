@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { exportImageDataAsPng } from '../lib/exportPng'
 import type { PackResult } from '../lib/packImage'
-import { PACKING_PRESETS } from '../lib/presets'
+import { getPresetById } from '../lib/presets'
 import { OUTPUT_CHANNEL_IDS } from '../types/packing'
 import type {
   OutputChannelConfig,
@@ -12,12 +12,12 @@ import type {
 import { ChannelMappingRow } from './ChannelMappingRow'
 import { ChannelPreviews } from './ChannelPreviews'
 import { ImageDataCanvas } from './ImageDataCanvas'
+import { EmptyState, SectionHeader } from './ui/Shared'
 
 interface PackingWorkspaceProps {
   presetId: PackingPresetId
   config: PackingConfig
   packResult: PackResult
-  applyPreset: (presetId: Exclude<PackingPresetId, 'custom'>) => void
   updateChannel: (
     channelId: OutputChannelId,
     update: Partial<OutputChannelConfig>,
@@ -28,10 +28,13 @@ export function PackingWorkspace({
   presetId,
   config,
   packResult,
-  applyPreset,
   updateChannel,
 }: PackingWorkspaceProps) {
   const [exportError, setExportError] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
+
+  const activePreset =
+    presetId === 'custom' ? null : getPresetById(presetId)
 
   const handleExport = async () => {
     setExportError(null)
@@ -40,45 +43,28 @@ export function PackingWorkspace({
       return
     }
 
+    setExporting(true)
     try {
       const suffix = presetId === 'custom' ? 'packed' : presetId
       await exportImageDataAsPng(packResult.imageData, `${suffix}.png`)
     } catch (err) {
       setExportError(err instanceof Error ? err.message : 'Export failed.')
+    } finally {
+      setExporting(false)
     }
   }
 
   return (
-    <section className="border-t border-neutral-800 p-6">
-      <div className="mb-4">
-        <h2 className="text-base font-semibold text-neutral-100">Channel packing</h2>
-        <p className="mt-1 text-sm text-neutral-400">
-          Assign output channels, apply a preset, invert where needed, and export PNG.
-        </p>
-      </div>
-
-      <div className="mb-6 flex flex-wrap gap-2">
-        {PACKING_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => applyPreset(preset.id)}
-            className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-              presetId === preset.id
-                ? 'border-neutral-500 bg-neutral-800 text-neutral-100'
-                : 'border-neutral-800 bg-neutral-900/50 text-neutral-300 hover:border-neutral-700'
-            }`}
-          >
-            <span className="block text-sm font-medium">{preset.label}</span>
-            <span className="block text-xs text-neutral-500">{preset.description}</span>
-          </button>
-        ))}
-        {presetId === 'custom' && (
-          <span className="self-center rounded-full border border-neutral-700 px-2 py-1 text-xs text-neutral-400">
-            Custom mapping
-          </span>
-        )}
-      </div>
+    <section className="border-t border-neutral-800 p-4 sm:p-6">
+      <SectionHeader
+        step={2}
+        title="Channel mapping & export"
+        description={
+          activePreset
+            ? `${activePreset.label} — adjust individual channels or invert for smoothness.`
+            : 'Custom channel assignment. Switch an engine preset above to start from a template.'
+        }
+      />
 
       <div className="mb-6 space-y-2">
         {OUTPUT_CHANNEL_IDS.map((channelId) => (
@@ -91,14 +77,14 @@ export function PackingWorkspace({
         ))}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={() => void handleExport()}
-          disabled={!packResult.ok}
+          disabled={!packResult.ok || exporting}
           className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-950 transition-opacity enabled:hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Export PNG
+          {exporting ? 'Exporting…' : 'Export PNG'}
         </button>
         {!packResult.ok && (
           <p className="text-sm text-amber-400/90" role="status">
@@ -112,16 +98,16 @@ export function PackingWorkspace({
         )}
       </div>
 
-      {packResult.ok && (
-        <div className="space-y-3 rounded-lg border border-neutral-800 bg-neutral-900/50 p-4">
+      {packResult.ok ? (
+        <div className="space-y-3 rounded-xl border border-neutral-800 bg-neutral-900/40 p-4">
           <p className="text-xs text-neutral-500">
             Packed preview · {packResult.imageData.width}×{packResult.imageData.height}
           </p>
-          <div className="overflow-hidden rounded border border-neutral-800 bg-neutral-900">
+          <div className="overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950">
             <ImageDataCanvas
               imageData={packResult.imageData}
               label="Packed texture preview"
-              className="max-h-48 w-full object-contain"
+              className="max-h-44 w-full object-contain"
             />
           </div>
           <div>
@@ -129,6 +115,11 @@ export function PackingWorkspace({
             <ChannelPreviews imageData={packResult.imageData} />
           </div>
         </div>
+      ) : (
+        <EmptyState
+          title="No packed texture yet"
+          description="Load the source maps required by your engine preset, then the packed preview and export will appear here."
+        />
       )}
     </section>
   )

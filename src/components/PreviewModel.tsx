@@ -44,8 +44,8 @@ function LoadedGltfModel({ url, maps }: LoadedGltfModelProps) {
 function PreviewFallback() {
   return (
     <mesh>
-      <sphereGeometry args={[0.5, 16, 16]} />
-      <meshStandardMaterial color="#404040" wireframe />
+      <sphereGeometry args={[0.85, 24, 24]} />
+      <meshStandardMaterial color="#525252" wireframe />
     </mesh>
   )
 }

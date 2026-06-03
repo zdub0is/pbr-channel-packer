@@ -1,73 +1,49 @@
-# React + TypeScript + Vite
+# PBR Channel Packer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**[Live demo →](https://pbr-channel-packer.vercel.app)**
 
-Currently, two official plugins are available:
+A browser-based tool for game artists and technical artists who need to pack PBR texture channels into engine-specific layouts, verify each channel visually, and preview the result on a 3D model — without leaving the browser. Upload separate grayscale maps (AO, roughness, metallic, etc.), pick an engine preset (Unreal ORM, Unity metallic-smoothness, glTF metallic-roughness), invert channels where needed, export a PNG, and see the material update live under image-based lighting. Everything runs client-side; no backend, no uploads to a server.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+![App screenshot showing texture slots, channel packing, and live 3D preview](docs/screenshot.png)
 
-## React Compiler
+![Live PBR preview orbiting under HDRI lighting](docs/preview.gif)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Try it
 
-## Expanding the ESLint configuration
+1. Open the **[live app](https://pbr-channel-packer.vercel.app)** (or run locally with `npm install && npm run dev`).
+2. Choose an **engine target** at the top (Unreal, Unity, or glTF).
+3. **Drop maps** into the source slots — Base Color, Normal, Metallic, Roughness, AO.
+4. Inspect **per-channel grayscale previews** and tweak the packing mapping if needed.
+5. **Export PNG** and watch the **live preview** update as you upload or repack.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Optional: upload a **GLB/GLTF** model instead of the default sphere.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Tech stack
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+| Layer | Choice |
+|-------|--------|
+| UI | React 19, TypeScript (strict), Tailwind CSS v4 |
+| Build | Vite 8 |
+| 3D | three.js, React Three Fiber, drei (`Environment`, `OrbitControls`, GLTF loader) |
+| Image processing | Canvas / `OffscreenCanvas`, `ImageData`, `createImageBitmap` |
+| Deploy | Vercel (static SPA) |
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Local development
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # production build
+npm run preview  # serve dist locally
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Notes / what I learned
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- **Channel packing is really a data-layout problem.** The same physical texture can mean different things per engine (e.g. Unreal ORM vs glTF metallic-roughness). Modeling presets as explicit R/G/B/A source mappings kept the UI flexible without hard-coding every engine variant in the packer.
+- **Preview needs unpacked channels.** Three.js reads metalness from R, roughness from G, and AO from R on separate maps — so a single packed ORM texture has to be split back into grayscale slices for the material, even though the export stays packed.
+- **Live texture updates** are easiest with `CanvasTexture` + `putImageData` rather than reloading images from blob URLs; the preview stays in sync with packing edits with no extra network round-trips.
+- **Client-only has limits** (file size, no batch processing), but for a portfolio tool the trade-off is worth it: zero infra, instant deploy, and a clear demo for hiring managers.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+---
+
+Built as a portfolio project. See [`CLAUDE.md`](CLAUDE.md) for maintainer conventions and milestone history.

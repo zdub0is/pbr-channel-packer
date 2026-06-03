@@ -23,6 +23,9 @@ export type PackingPresetId =
 export interface PackingPreset {
   id: Exclude<PackingPresetId, 'custom'>
   label: string
+  shortLabel: string
+  engine: string
+  badgeClass: string
   description: string
   config: PackingConfig
 }
