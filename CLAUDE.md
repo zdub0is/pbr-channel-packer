@@ -27,7 +27,7 @@ Browser-based tool to upload PBR texture maps, inspect individual channels, pack
 |-----------|--------|
 | **M0** ✓ | Scaffold, dark app shell, minimal R3F preview sphere, Vercel deploy |
 | **M1** ✓ | Texture upload + per-channel display |
-| **M2** | Channel packing/inversion + PNG export |
+| **M2** ✓ | Channel packing/inversion + PNG export |
 | **M3** | Live PBR preview on the model |
 | **M4** | Engine presets + portfolio README |
 
